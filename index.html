@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>石頭天空島騎寵計算器</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; padding: 15px; background-color: #f4f7f6; color: #333; }
+        .container { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 8px 20px rgba(0,0,0,0.15); width: fit-content; margin: auto; }
+        h2 { text-align: center; color: #2c3e50; margin-bottom: 20px; }
+        
+        table { border-collapse: collapse; width: 100%; min-width: 1250px; }
+        th { font-size: 13px; padding: 12px 5px; color: #444; }
+        td { border-bottom: 1px solid #eee; padding: 8px 5px; text-align: center; }
+
+        /* 區塊顏色定義 */
+        .header-char { background-color: #f8f9fa; width: 100px; } 
+        .header-input { background-color: #92D050; } /* 人寵輸入 */
+        .header-rec { background-color: #E2EFDA; }   /* 建議血量 */
+        .header-near { background-color: #00B0F0; color: white; } /* 近戰 */
+        .header-far { background-color: #FFC000; }   /* 遠程 */
+        .header-def { background-color: #d1d1d1; }   /* 總防 */
+
+        /* 輸入框樣式 */
+        input { width: 65px; text-align: center; border: 1px solid #ccc; padding: 6px; border-radius: 4px; transition: 0.3s; }
+        input.char-name { width: 90px; text-align: left; font-weight: bold; border-left: 3px solid #3498db; }
+        input:focus { border-color: #92D050; outline: none; background-color: #fffde7; }
+        
+        .result-cell { font-weight: bold; font-size: 15px; color: #2c3e50; }
+        .highlight-blue { color: #0077b6; }
+        .highlight-orange { color: #e67e22; }
+
+        .btn-group { margin-bottom: 15px; text-align: right; }
+        button { padding: 8px 15px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; margin-left: 5px; }
+        .btn-reset { background: #e74c3c; color: white; }
+        .btn-copy { background: #3498db; color: white; }
+        
+        .formula-note { margin-top: 15px; font-size: 12px; color: #7f8c8d; border-top: 1px solid #eee; padding-top: 10px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>石頭天空島騎寵計算器</h2>
+<div class="container">
+    <div style="text-align: center; margin-bottom: 20px;">
+        <img src="header.png" alt="石頭天空島" style="max-width: 100%; height: auto; border-radius: 10px; shadow: 0 4px 8px rgba(0,0,0,0.1);">
+  
+
+    
+    <div class="btn-group">
+        <button class="btn-copy" onclick="copyResults()">複製隊伍報表</button>
+        <button class="btn-reset" onclick="resetForm()">全部清空</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th class="header-char">角色名稱</th>
+                <th class="header-input">人攻</th>
+                <th class="header-input">人防</th>
+                <th class="header-input">人敏</th>
+                <th class="header-input">寵血</th>
+                <th class="header-input">寵攻</th>
+                <th class="header-input">寵防</th>
+                <th class="header-input">寵敏</th>
+                <th style="width:10px;"></th>
+                <th class="header-rec">建議血量<br>(人物)</th>
+                <th class="header-near">近攻</th>
+                <th class="header-near">近敏</th>
+                <th class="header-far">遠攻</th>
+                <th class="header-far">遠敏</th>
+                <th class="header-def">總防</th>
+                <th class="header-input">人損%</th>
+                <th class="header-input">寵損%</th>
+            </tr>
+        </thead>
+        <tbody id="calc-body">
+            </tbody>
+    </table>
+
+    <div class="formula-note">
+        * <strong>角色名稱：</strong> 可自行輸入隊友稱呼。<br>
+        * <strong>建議血量：</strong> 當人物血量高於此值，寵物會先死；反之人物先死。
+        * <strong>宸爸爸&十方提供</strong>
+<br>
+
+    </div>
+</div>
+
+<script>
+    const rowCount = 5;
+    const body = document.getElementById('calc-body');
+
+    // 初始化表格
+    for (let i = 1; i <= rowCount; i++) {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td><input type="text" class="char-name" id="name_${i}" placeholder="角色 ${i}"></td>
+            <td><input type="number" class="p_atk" data-row="${i}" value="0"></td>
+            <td><input type="number" class="p_def" data-row="${i}" value="0"></td>
+            <td><input type="number" class="p_agi" data-row="${i}" value="0"></td>
+            <td><input type="number" class="m_hp"  data-row="${i}" value="0"></td>
+            <td><input type="number" class="m_atk" data-row="${i}" value="0"></td>
+            <td><input type="number" class="m_def" data-row="${i}" value="0"></td>
+            <td><input type="number" class="m_agi" data-row="${i}" value="0"></td>
+            <td></td>
+            <td id="rec_hp_${i}" class="result-cell">0</td>
+            <td id="n_atk_${i}" class="result-cell highlight-blue">0</td>
+            <td id="n_agi_${i}" class="result-cell highlight-blue">0</td>
+            <td id="f_atk_${i}" class="result-cell highlight-orange">0</td>
+            <td id="f_agi_${i}" class="result-cell highlight-orange">0</td>
+            <td id="total_def_${i}" class="result-cell">0</td>
+            <td id="p_loss_${i}" style="font-size:12px;">0%</td>
+            <td id="m_loss_${i}" style="font-size:12px;">0%</td>
+        `;
+        body.appendChild(row);
+    }
+
+    function calculateAll() {
+        for (let i = 1; i <= rowCount; i++) {
+            const pAtk = parseFloat(document.querySelector(`.p_atk[data-row="${i}"]`).value) || 0;
+            const pDef = parseFloat(document.querySelector(`.p_def[data-row="${i}"]`).value) || 0;
+            const pAgi = parseFloat(document.querySelector(`.p_agi[data-row="${i}"]`).value) || 0;
+            const mHp  = parseFloat(document.querySelector(`.m_hp[data-row="${i}"]`).value) || 0;
+            const mAtk = parseFloat(document.querySelector(`.m_atk[data-row="${i}"]`).value) || 0;
+            const mDef = parseFloat(document.querySelector(`.m_def[data-row="${i}"]`).value) || 0;
+            const mAgi = parseFloat(document.querySelector(`.m_agi[data-row="${i}"]`).value) || 0;
+
+            const totalDef = (pDef * 0.7) + (mDef * 0.7);
+            const totalRawDef = pDef + mDef;
+            const pLossPercent = totalRawDef > 0 ? (mDef / totalRawDef) * 100 : 0;
+            const mLossPercent = totalRawDef > 0 ? (pDef / totalRawDef) * 100 : 0;
+
+            const nAtk = (pAtk * 0.8) + (mAtk * 0.8);
+            const nAgi = (pAgi * 0.2) + (mAgi * 0.8);
+            const fAtk = (pAtk * 1.0) + (mAtk * 0.2);
+            const fAgi = (pAgi * 0.8) + (mAgi * 0.2);
+
+            let recHp = 0;
+            if (mLossPercent > 0) {
+                recHp = Math.round(mHp * (pLossPercent / mLossPercent));
+            }
+
+            document.getElementById(`total_def_${i}`).innerText = Math.round(totalDef);
+            document.getElementById(`n_atk_${i}`).innerText = Math.round(nAtk);
+            document.getElementById(`n_agi_${i}`).innerText = Math.round(nAgi);
+            document.getElementById(`f_atk_${i}`).innerText = Math.round(fAtk);
+            document.getElementById(`f_agi_${i}`).innerText = Math.round(fAgi);
+            document.getElementById(`p_loss_${i}`).innerText = pLossPercent.toFixed(1) + "%";
+            document.getElementById(`m_loss_${i}`).innerText = mLossPercent.toFixed(1) + "%";
+            document.getElementById(`rec_hp_${i}`).innerText = recHp;
+        }
+    }
+
+    document.addEventListener('input', calculateAll);
+
+    function resetForm() {
+        if(confirm("確定要重設所有資料嗎？")) {
+            document.querySelectorAll('input[type="number"]').forEach(input => input.value = 0);
+            document.querySelectorAll('.char-name').forEach(input => input.value = "");
+            calculateAll();
+        }
+    }
+
+    function copyResults() {
+        let text = "--- 石頭天空島騎寵計算器報表 ---\n";
+        for (let i = 1; i <= rowCount; i++) {
+            const name = document.getElementById(`name_${i}`).value || `角色 ${i}`;
+            const na = document.getElementById(`n_agi_${i}`).innerText;
+            const fa = document.getElementById(`f_agi_${i}`).innerText;
+            const def = document.getElementById(`total_def_${i}`).innerText;
+            const hp = document.getElementById(`rec_hp_${i}`).innerText;
+            text += `【${name}】 近敏:${na} / 遠敏:${fa} / 總防:${def} / 建議血量:${hp}\n`;
+        }
+        navigator.clipboard.writeText(text).then(() => alert("報表已複製到剪貼簿！"));
+    }
+</script>
+
+</body>
+</html>
